@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?><scxml xmlns="http://www.w3.org/2005/07/scxml" xmlns:viz="http://visual-scxml-editor/metadata" version="1.0" name="main" initial="Idle">
+
+    <datamodel>
+        <data id="conf_temperature" expr="0" confType="int"/>
+    </datamodel>
+
+    <state id="Idle" viz:xywh="-227,39,160,80">
+        <transition cond="conf_temperature &lt; 5" target="Heating" viz:sourceHandle="right" viz:targetHandle="left"/>
+    </state>
+
+    <state id="Heating" viz:xywh="176,41,160,80">
+        <transition cond="conf_temperature &gt;= 15" target="Idle" viz:sourceHandle="top" viz:targetHandle="top"/>
+    </state>
+
+</scxml>
