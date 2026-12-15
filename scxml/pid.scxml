@@ -3,19 +3,20 @@
     <data expr="0.0" id="input"/>
     <data expr="0.0" id="output"/>
     <data expr="0.0" id="target"/>
-    <data expr="0.1" id="conf_proportionalGain"/>
-    <data expr="600.0" id="conf_integralTime"/>
-    <data expr="0.0" id="conf_derivativeTime"/>
-    <data expr="20" id="conf_controlPeriod"/>
-    <data expr="0" id="conf_offTime"/>
-    <data expr="40" id="conf_trackingTime"/>
-    <data expr="0.0" id="conf_minOutput"/>
-    <data expr="0.0" id="conf_maxOutput"/>
+    <data expr="0.1" id="conf_proportionalGain" confType="double"/>
+    <data expr="600.0" id="conf_integralTime" confType="double"/>
+    <data expr="0.0" id="conf_derivativeTime" confType="double"/>
+    <data expr="20" id="conf_controlPeriod" confType="int"/>
+    <data expr="0" id="conf_offTime" confType="int"/>
+    <data expr="40" id="conf_trackingTime" confType="int"/>
+    <data expr="0.0" id="conf_minOutput" confType="double"/>
+    <data expr="0.0" id="conf_maxOutput" confType="double"/>
     <data expr="-1" id="conf_invalidInputMode" confType="int"/>
     <data expr="-1.0" id="conf_minValidInput" confType="double"/>
     <data expr="-1.0" id="conf_maxValidInput" confType="double"/>
     <data expr="-1" id="conf_maxInvalidInputOccurences" confType="int"/>
     <data expr="-1.0" id="conf_invalidInputOutput" confType="double"/>
+    <data expr="0" id="conf_useConditionalIntegration" confType="int"/>
     <data expr="0" id="this_invalidInputCount"/>
     <data expr="false" id="this_invalidInputMode_error"/>
     <data expr="false" id="this_validInputRange_error"/>
@@ -38,6 +39,8 @@
     <data expr="0.0" id="this_u0Percentage"/>
     <data expr="0.0" id="this_controlValue"/>
     <data expr="0.0" id="this_buffer_output"/>
+    <data expr="0.0" id="this_rawControlValue"/>
+    <data expr="false" id="this_integrationFrozen"/>
   </datamodel>
   <state id="mainregion" viz:xywh="20,20,200,120">
     <initial>
@@ -72,6 +75,8 @@
         <assign location="this_u0Percentage" expr="0"/>
         <assign location="this_controlValue" expr="0"/>
         <assign location="this_buffer_output" expr="0"/>
+        <assign location="this_rawControlValue" expr="0"/>
+        <assign location="this_integrationFrozen" expr="false"/>
       </onentry>
       <transition event="vector" type="internal">
         <assign location="output" expr="0.0"/>
@@ -122,6 +127,8 @@
               <assign location="this_I" expr="0"/>
               <assign location="this_D" expr="0"/>
               <assign location="this_controlValue" expr="0"/>
+              <assign location="this_rawControlValue" expr="0"/>
+              <assign location="this_integrationFrozen" expr="false"/>
               <assign location="output" expr="conf_invalidInputMode == 1 &amp;&amp; this_invalidInputCount == conf_maxInvalidInputOccurences ? conf_invalidInputOutput : this_buffer_output"/>
             </onentry>
           </state>
@@ -137,11 +144,13 @@
               <assign location="this_errorminus1" expr="this_errorValue"/>
               <assign location="this_errorValue" expr="target - input"/>
               <assign location="this_P" expr="this_proportionalGain * this_errorValue"/>
-              <assign location="this_I" expr="this_I + (this_proportionalGain * this_controlPeriod / this_integralTime) * this_errorValue"/>
               <assign location="this_D" expr="((this_proportionalGain * this_derivativeTime) / this_controlPeriod) * (this_errorValue - this_errorminus1)"/>
+              <assign location="this_rawControlValue" expr="this_minOutput + (this_maxOutput - this_minOutput) * (this_u0Percentage + this_P + this_I + (this_proportionalGain * this_controlPeriod / this_integralTime) * this_errorValue + this_D) / 100.0"/>
+              <assign location="this_integrationFrozen" expr="conf_useConditionalIntegration == 1 &amp;&amp; ((this_rawControlValue &gt;= this_maxOutput &amp;&amp; this_errorValue &gt; 0.0) || (this_rawControlValue &lt;= this_minOutput &amp;&amp; this_errorValue &lt; 0.0))"/>
+              <assign location="this_I" expr="this_integrationFrozen ? this_I : this_I + (this_proportionalGain * this_controlPeriod / this_integralTime) * this_errorValue"/>
               <assign location="this_controlValue" expr="this_u0Percentage + this_P + this_I + this_D"/>
-              <assign location="this_I" expr="this_controlValue &gt; 100.0 ? this_I - ((this_controlValue - 100.0) * this_controlPeriod / this_trackingTime) : this_I"/>
-              <assign location="this_I" expr="this_controlValue &lt; 0.0 ? this_I - (this_controlValue * this_controlPeriod / this_trackingTime) : this_I"/>
+              <assign location="this_I" expr="conf_useConditionalIntegration != 1 &amp;&amp; this_controlValue &gt; 100.0 ? this_I - ((this_controlValue - 100.0) * this_controlPeriod / this_trackingTime) : this_I"/>
+              <assign location="this_I" expr="conf_useConditionalIntegration != 1 &amp;&amp; this_controlValue &lt; 0.0 ? this_I - (this_controlValue * this_controlPeriod / this_trackingTime) : this_I"/>
               <assign location="this_controlValue" expr="this_u0Percentage + this_P + this_I + this_D"/>
               <assign location="this_buffer_output" expr="this_minOutput + (this_maxOutput - this_minOutput) * this_controlValue / 100.0"/>
               <assign location="this_buffer_output" expr="this_buffer_output &gt; this_maxOutput ? this_maxOutput : this_buffer_output"/>
@@ -166,6 +175,8 @@
             <assign location="this_u0Percentage" expr="0"/>
             <assign location="this_controlValue" expr="0"/>
             <assign location="this_buffer_output" expr="0"/>
+            <assign location="this_rawControlValue" expr="0"/>
+            <assign location="this_integrationFrozen" expr="false"/>
           </onentry>
         </state>
         <transition event="run_when_target_is_set_t_0_timeEvent_0" target="trigger_next_period" viz:sourceHandle="top" viz:targetHandle="bottom"/>
