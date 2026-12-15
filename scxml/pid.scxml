@@ -146,7 +146,7 @@
               <assign location="this_P" expr="this_proportionalGain * this_errorValue"/>
               <assign location="this_D" expr="((this_proportionalGain * this_derivativeTime) / this_controlPeriod) * (this_errorValue - this_errorminus1)"/>
               <assign location="this_rawControlValue" expr="this_minOutput + (this_maxOutput - this_minOutput) * (this_u0Percentage + this_P + this_I + (this_proportionalGain * this_controlPeriod / this_integralTime) * this_errorValue + this_D) / 100.0"/>
-              <assign location="this_integrationFrozen" expr="conf_useConditionalIntegration == 1 &amp;&amp; ((this_rawControlValue &gt;= this_maxOutput &amp;&amp; this_errorValue &gt; 0.0) || (this_rawControlValue &lt;= this_minOutput &amp;&amp; this_errorValue &lt; 0.0))"/>
+              <assign location="this_integrationFrozen" expr="conf_useConditionalIntegration == 1 &amp;&amp; ((this_rawControlValue &gt;= this_maxOutput &amp;&amp; this_proportionalGain * this_errorValue &gt; 0.0) || (this_rawControlValue &lt;= this_minOutput &amp;&amp; this_proportionalGain * this_errorValue &lt; 0.0))"/>
               <assign location="this_I" expr="this_integrationFrozen ? this_I : this_I + (this_proportionalGain * this_controlPeriod / this_integralTime) * this_errorValue"/>
               <assign location="this_controlValue" expr="this_u0Percentage + this_P + this_I + this_D"/>
               <assign location="this_I" expr="conf_useConditionalIntegration != 1 &amp;&amp; this_controlValue &gt; 100.0 ? this_I - ((this_controlValue - 100.0) * this_controlPeriod / this_trackingTime) : this_I"/>
